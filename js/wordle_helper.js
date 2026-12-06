@@ -154,12 +154,12 @@
     for (var i = 0; i < state.rows.length - 1; i++) state.rows[i].applied = true;
   }
 
-  function currentCandidates() {
-    var pool = state.pool === 'all' ? ALL : ANSWERS;
-    var i, j;
-
+  /* Everything the board knows, gathered once and handed back as a single test. Both the
+     list of words that fit and the suggestions are decided by this one predicate, so the
+     two can never disagree about what fits. */
+  function knowledge() {
     var rows = [];
-    for (i = 0; i < state.rows.length; i++) {
+    for (var i = 0; i < state.rows.length; i++) {
       var r = state.rows[i];
       if (r && r.applied && r.letters.length === 5) {
         rows.push({ g: r.letters, t: marksToIndex(r.marks) });
@@ -178,17 +178,22 @@
     var qa = [];
     for (i = 0; i < absentAll.length; i++) if (!known[absentAll[i]]) qa.push(absentAll[i]);
 
-    var out = [];
-    for (i = 0; i < pool.length; i++) {
-      var w = pool[i], ok = true;
+    return function (w) {
+      var j;
       for (j = 0; j < rows.length; j++) {
-        if (patternIndex(rows[j].g, w) !== rows[j].t) { ok = false; break; }
+        if (patternIndex(rows[j].g, w) !== rows[j].t) return false;
       }
-      if (ok) for (j = 0; j < 5; j++) if (qc[j] && w.charAt(j) !== qc[j]) { ok = false; break; }
-      if (ok) for (j = 0; j < qp.length; j++) if (w.indexOf(qp[j]) < 0) { ok = false; break; }
-      if (ok) for (j = 0; j < qa.length; j++) if (w.indexOf(qa[j]) >= 0) { ok = false; break; }
-      if (ok) out.push(w);
-    }
+      for (j = 0; j < 5; j++) if (qc[j] && w.charAt(j) !== qc[j]) return false;
+      for (j = 0; j < qp.length; j++) if (w.indexOf(qp[j]) < 0) return false;
+      for (j = 0; j < qa.length; j++) if (w.indexOf(qa[j]) >= 0) return false;
+      return true;
+    };
+  }
+
+  function currentCandidates() {
+    var pool = state.pool === 'all' ? ALL : ANSWERS;
+    var fits = knowledge(), out = [];
+    for (var i = 0; i < pool.length; i++) if (fits(pool[i])) out.push(pool[i]);
     return out;
   }
 
@@ -277,6 +282,17 @@
 
   var buckets = new Int32Array(243);
 
+  /* A guess that contradicts what you have entered cannot help: a letter you have ruled
+     out, a green somewhere else, a yellow left out of the word. Those slots would come
+     back grey whatever the answer is. So the suggestions are drawn from the words that
+     fit — the very same test the list below uses — and "best next guess" can never
+     disagree with it the way "abaca" did with E and R known to be in the word. */
+  function fittingOnly(pool) {
+    var fits = knowledge(), out = [];
+    for (var i = 0; i < pool.length; i++) if (fits(pool[i])) out.push(pool[i]);
+    return out;
+  }
+
   function scoreGuess(guess, cands) {
     buckets.fill(0);
     var n = cands.length, i;
@@ -309,10 +325,16 @@
 
     // Small candidate sets are cheap to test against every legal word, which finds
     // discriminating guesses that are not themselves possible answers. With a big
-    // candidate set, the candidates alone are the sensible pool.
-    var pool = (forceAllPool || n <= 300) ? ALL : cands;
+    // candidate set, the candidates alone are the sensible pool. Either way the pool
+    // holds only words that fit everything you have entered.
+    var pool = fittingOnly((forceAllPool || n <= 300) ? ALL : cands);
     var out = new Array(pool.length);
     var i = 0;
+
+    // Which of the words being scored could also be the answer.
+    var isAnswer = Object.create(null);
+    for (i = 0; i < n; i++) isAnswer[cands[i]] = true;
+    i = 0;
 
     renderSuggest(null, cands, true, pool);
 
@@ -321,12 +343,20 @@
       var end = Math.min(i + 400, pool.length);
       for (; i < end; i++) {
         var s = scoreGuess(pool[i], cands);
-        out[i] = { w: pool[i], h: s.h, exp: s.exp };
+        out[i] = { w: pool[i], h: s.h, exp: s.exp, answer: !!isAnswer[pool[i]] };
       }
       if (i < pool.length) {
         setTimeout(chunk, 0);
       } else {
-        out.sort(function (a, b) { return b.h - a.h || (a.w < b.w ? -1 : 1); });
+        /* Most information first; then, when two words would tell you exactly as much,
+           the one that could be the answer itself, because guessing it wins outright
+           where a probe only narrows things down; then alphabetically, so the order is
+           stable rather than whatever the sort happened to do. */
+        out.sort(function (a, b) {
+          if (b.h !== a.h) return b.h - a.h;
+          if (a.answer !== b.answer) return a.answer ? -1 : 1;
+          return a.w < b.w ? -1 : 1;
+        });
         if (token === sugToken) renderSuggest(out.slice(0, 8), cands, false, pool);
       }
     }
@@ -648,7 +678,9 @@
     }
     suggEl.appendChild(frag);
 
-    if (pool && pool !== ALL && n > 300) {
+    // The offer to widen only makes sense while the ranking is still confined to the
+    // words that fit, so it goes by the flag rather than by which array was scored.
+    if (pool && !forceAllPool && n > 300) {
       var note = document.createElement('p');
       note.className = 'sug-note';
       note.appendChild(document.createTextNode('Ranked among the ' + n.toLocaleString() +
