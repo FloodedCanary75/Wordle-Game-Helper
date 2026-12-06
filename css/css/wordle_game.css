@@ -1,0 +1,351 @@
+/* Wordle Practice — the board, the known-letters strip, the result and the two dialogs.
+ *
+ * The shell is not repeated here: theme variables, the header, the dashboard, panels,
+ * buttons and the keyboard all come from wordle_helper.css, which both pages load so the
+ * two cannot drift apart. This file only adds what the game has and the helper does not.
+ */
+
+/* ---------- board ---------- */
+
+.gboard {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0;
+}
+
+.grow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.gtile {
+  height: var(--tile);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 9px;
+}
+
+/* the row you are typing into gets the same edge as a keyboard key */
+.gtile.is-live { border-color: var(--key-edge); }
+
+.gtile.t-present { background: var(--present); border-color: var(--present); color: #fff; }
+.gtile.t-correct { background: var(--correct); border-color: var(--correct); color: #fff; }
+.gtile.t-absent  { background: var(--absent);  border-color: var(--absent);  color: #fff; }
+
+/* Flipping the tile is what reveals it. The colour class lands on the tile just after the
+   animation is armed, so the keyframes open on the unrevealed look, go edge-on halfway
+   through, and let the colour fade in on the way back up — which is why no timers are
+   needed. Arming is per row, and only ever on the row just played, so a game restored
+   from a save shows its rows already coloured and stays perfectly still. */
+.grow.anim .gtile.t-present,
+.grow.anim .gtile.t-correct,
+.grow.anim .gtile.t-absent { animation: gflip .55s both; }
+@keyframes gflip {
+  0%   { transform: scaleY(1); background: var(--card); border-color: var(--line); color: var(--ink); }
+  48%  { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+
+/* a guess that is not a word, or is too short */
+.grow.shake { animation: gshake .4s ease; }
+@keyframes gshake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-6px); }
+  45%      { transform: translateX(6px); }
+  70%      { transform: translateX(-3px); }
+}
+
+/* ---------- known letters ---------- */
+
+.known { margin-top: 18px; }
+
+.known-label { display: block; font-size: .78rem; color: var(--ink-3); margin-bottom: 7px; }
+
+.known-tiles { display: flex; gap: 7px; }
+
+.ktile {
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  font-size: .95rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+}
+
+/* mixed from the same green the board uses, so the shade cannot drift from a tile */
+.ktile.is-known {
+  background: var(--card);
+  background: color-mix(in srgb, var(--correct) 18%, var(--card));
+  border: 2px solid var(--correct);
+  color: var(--ink);
+  color: color-mix(in srgb, var(--correct) 30%, var(--ink));
+}
+
+/* ---------- restored-from-a-save notice ---------- */
+
+.restore {
+  margin: 13px 0 0;
+  padding: 9px 13px;
+  font-size: .84rem;
+  font-weight: 600;
+  border-radius: 10px;
+  color: var(--ink);
+  color: color-mix(in srgb, var(--correct) 30%, var(--ink));
+  background: var(--card);
+  background: color-mix(in srgb, var(--correct) 12%, var(--card));
+  border: 1px solid var(--correct);
+}
+
+/* ---------- status panel ---------- */
+
+.status-panel > .mascot { width: 92px; height: 92px; top: 14px; right: 16px; }
+.status-panel > h2 { padding-right: 112px; }
+/* Om Nom hangs off the top-right corner. The heading and the status line are short enough
+   to sit beside him, but the controls below are not: his feet reach 106px down (14px in,
+   92px tall), so the row after the status line starts clear of them instead of the button
+   running across his legs. A longer status line only ever pushes it further down. */
+.status-panel > .game-actions { margin-top: 47px; }
+
+.result {
+  margin-top: 15px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.result.is-win { border-color: var(--correct); }
+.result.is-loss { border-color: var(--absent); }
+
+.result-line { margin: 0; font-weight: 800; }
+.result-sub { margin: 5px 0 0; font-size: .84rem; color: var(--ink-2); }
+.result-sub .gained { color: var(--correct); font-weight: 700; }
+
+.rules {
+  list-style: none;
+  margin: 15px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  font-size: .78rem;
+  color: var(--ink-2);
+}
+/* The bullet is hung outside the text rather than laid out as a flex sibling: a flex or
+   grid container turns every <b> inside the sentence into its own item, which shreds the
+   line into columns. Absolute positioning leaves the sentence flowing as one. */
+.rules li { position: relative; padding-left: 15px; }
+.rules li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .5em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.rules b { font-weight: 700; color: var(--ink); }
+
+.game-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+.game-actions .btn { width: 100%; }
+
+/* ---------- record ---------- */
+
+.record { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+
+.rec-item {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.rec-item span { display: block; font-size: .74rem; color: var(--ink-3); }
+.rec-item b { font-size: 1.05rem; }
+
+.rec-bar {
+  height: 7px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.rec-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--correct);
+  transition: width .3s ease;
+}
+
+.btn .cost { font-size: .74rem; font-weight: 600; color: var(--ink-3); margin-left: 5px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line); }
+.btn:disabled:active { transform: none; }
+
+/* ---------- dialogs ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(20, 18, 16, .5);
+  z-index: 60;
+}
+
+.modal-card {
+  width: min(440px, 100%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+
+.modal-card h2 { font-size: 1.05rem; }
+
+.modal-card p { margin: 10px 0 0; font-size: .88rem; color: var(--ink-2); }
+
+.modal-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 19px; }
+.modal-actions .btn { flex: 1 1 8rem; }
+.modal-actions .btn:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+
+/* ---------- reactions ----------
+   One layer for the GIFs that answer a guess: a word the game will not take, a streak
+   going, a word solved. It sits above the page and below the dialogs, and it never takes
+   a click — every effect is decoration, and a player mid-word must not be interrupted by
+   one. A rejection or a lost streak is over in about two seconds; a celebration is given
+   roughly twice that, because the whole point of it is to be watched. */
+
+.fx { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+
+.fx-card { display: flex; align-items: center; gap: 10px; }
+.fx-img { display: block; object-fit: contain; }
+
+.fx-cap {
+  margin: 0;
+  font-size: .84rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+/* a word that was not accepted: a small card, low enough not to sit over the row you are
+   fixing, gone before you have finished reading it */
+.fx--toast .fx-card {
+  position: absolute;
+  left: 50%;
+  bottom: 7vh;
+  transform: translateX(-50%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 7px 15px 7px 8px;
+  box-shadow: var(--shadow);
+  animation: fx-in .3s ease both;
+}
+.fx--toast .fx-img { width: 74px; height: 74px; }
+.fx--toast .fx-cap { background: none; border: 0; box-shadow: none; padding: 0; }
+
+@keyframes fx-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  to   { opacity: 1; transform: translateX(-50%); }
+}
+
+/* solved: Om Nom runs across in front of you, the caption travelling with him */
+.fx--run .fx-card {
+  position: absolute;
+  top: 17vh;
+  left: 0;
+  animation: fx-run 4s linear both;
+}
+.fx--run .fx-img { width: 150px; height: 150px; }
+
+@keyframes fx-run {
+  0%   { transform: translateX(-45vw); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translateX(112vw); opacity: 0; }
+}
+
+/* solved: he grows towards the screen and fades before he fills it */
+.fx--zoom .fx-card {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  flex-direction: column;
+  animation: fx-zoom 3.4s ease-in both;
+}
+.fx--zoom .fx-img { width: 150px; height: 150px; }
+
+@keyframes fx-zoom {
+  0%   { transform: translate(-50%, -50%) scale(.35); opacity: 0; }
+  22%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+}
+
+/* solved: a short bounce in the middle of the page */
+.fx--pop .fx-card {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  flex-direction: column;
+  animation: fx-pop 3.4s ease both;
+}
+.fx--pop .fx-img { width: 150px; height: 150px; }
+
+@keyframes fx-pop {
+  0%   { transform: translate(-50%, -50%) scale(.7); opacity: 0; }
+  18%  { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
+  30%  { transform: translate(-50%, -50%) scale(1); }
+  80%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 460px) {
+  .status-panel > .mascot { width: 62px; height: 62px; top: 12px; right: 13px; }
+  .status-panel > h2 { padding-right: 84px; }
+  /* The shared stylesheet brings the mascot down to 46px at this width, so the controls
+     clear him on their own and the desktop gap would only be empty space. */
+  .status-panel > .game-actions { margin-top: 16px; }
+  .gtile { font-size: 1.25rem; }
+  .ktile { width: 1.9rem; height: 1.9rem; }
+  .fx--toast .fx-img { width: 56px; height: 56px; }
+  .fx--run .fx-img, .fx--zoom .fx-img, .fx--pop .fx-img { width: 110px; height: 110px; }
+  .fx-cap { font-size: .78rem; }
+}
+
+/* The shared stylesheet switches every animation off for a reader who asked for less
+   motion. Rather than leave the four effects parked off the edge of the page, this puts
+   each of them in the middle and lets it simply appear and go. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-card {
+    left: 50% !important;
+    right: auto !important;
+    top: 45% !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    opacity: 1 !important;
+    animation: none !important;
+  }
+}
