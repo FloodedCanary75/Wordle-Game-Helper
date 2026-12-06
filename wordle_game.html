@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbf5ea">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: file:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Wordle Practice</title>
+<link rel="icon" href="./wordle_logo.jpeg">
+<!-- the shell — theme variables, header, dashboard, panels, buttons, keyboard — lives in
+     the helper's stylesheet, which both pages load so the two cannot drift apart -->
+<link rel="stylesheet" href="css/wordle_helper.css">
+<link rel="stylesheet" href="css/wordle_game.css">
+</head>
+<body>
+
+<a class="skip" href="#gboard-h">Skip to the board</a>
+
+<header class="top">
+  <div class="brand">
+    <img class="brand-mark" src="./wordle_logo.jpeg" alt="Wordle Helper logo">
+    <h1>Wordle Practice</h1>
+  </div>
+  <div class="top-actions">
+    <div class="theme-switch" role="group" aria-label="Colour theme">
+      <button type="button" class="ts-btn" data-set-theme="auto" aria-pressed="true">Auto</button>
+      <button type="button" class="ts-btn" data-set-theme="light" aria-pressed="false">Light</button>
+      <button type="button" class="ts-btn" data-set-theme="dark" aria-pressed="false">Dark</button>
+    </div>
+    <button type="button" id="btn-new" class="btn btn-ghost">New word</button>
+  </div>
+</header>
+
+<nav class="dash" aria-label="Pages and score">
+  <div class="tabs" role="group" aria-label="Pages">
+    <a class="tab" id="tab-helper" href="./index.html">Helper</a>
+    <a class="tab is-current" href="./wordle_game.html" aria-current="page">Practice</a>
+  </div>
+  <div class="tally">
+    <span class="tally-item">Streak<b id="t-streak">0</b></span>
+    <span class="tally-item">Best<b id="t-best">0</b></span>
+    <span class="tally-item">Points<b id="t-points">0</b></span>
+    <span class="rank" id="t-rank">Snack</span>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <div class="col">
+
+    <section class="panel">
+      <h2 id="gboard-h">Six tries</h2>
+      <p class="sub">
+        Type any real five-letter word and press <kbd>Enter</kbd>. The tiles tell you what
+        the letters are worth: <b>green</b> is the right letter in the right spot,
+        <b>yellow</b> is in the word but somewhere else, <b>grey</b> is not in it at all.
+      </p>
+
+      <p class="restore" id="restore-note" role="status" aria-live="polite" hidden>Your progress has been saved.</p>
+
+      <div class="gboard" id="gboard" role="group" aria-label="Guess board"></div>
+      <p class="board-msg" id="gboard-msg" role="status" aria-live="polite"></p>
+
+      <div class="known" id="known-row" hidden>
+        <span class="known-label" id="known-label">
+          Known letters &mdash; the green ones from your guesses, plus any you revealed
+        </span>
+        <div class="known-tiles" id="known" role="group" aria-labelledby="known-label"></div>
+      </div>
+    </section>
+
+    <section class="panel tight">
+      <div class="keyboard" id="keyboard" role="group" aria-label="On-screen keyboard"></div>
+    </section>
+
+  </div>
+
+  <div class="col">
+
+    <section class="panel has-mascot status-panel">
+      <img class="mascot" id="mascot" src="Mascots/waiting_mood.gif" alt="" aria-hidden="true" decoding="async">
+      <h2>How it is going</h2>
+      <p class="sub" id="status-sub">
+        Guess the word in six tries. Fewer rows means more points.
+      </p>
+
+      <div class="result" id="result" hidden>
+        <p class="result-line" id="result-line"></p>
+        <p class="result-sub" id="result-sub"></p>
+      </div>
+
+      <div class="game-actions">
+        <button type="button" class="btn" id="btn-hint">
+          Reveal a letter <span class="cost" id="hint-cost">3 points</span>
+        </button>
+      </div>
+
+      <ul class="rules">
+        <li>Solved in <b>1</b> row is worth <b>6</b> points, down to <b>1</b> point for the sixth.</li>
+        <li>Win and your <b>streak</b> goes up. Lose, or start a new word early, and it goes back to zero.</li>
+        <li>Points add up to a <b>rank</b>, and pay for hints.</li>
+      </ul>
+
+      <p class="field-note">
+        A game in progress saves itself after every guess, so a refresh or a crash picks up
+        where you left off.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Record</h2>
+      <div class="record">
+        <div class="rec-item"><span>Played 🎮</span><b id="r-played">0</b></div>
+        <div class="rec-item"><span>Won 🏆</span><b id="r-won">0</b></div>
+        <div class="rec-item"><span>Win rate 🎯</span><b id="r-rate">&mdash;</b></div>
+        <div class="rec-item"><span>Best streak 🔥</span><b id="r-best">0</b></div>
+      </div>
+      <p class="field-note" id="r-next">0 / 25 to Candy Scout</p>
+      <div class="rec-bar"><i id="r-bar"></i></div>
+    </section>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-text">
+    <p>
+      Words come from the same two lists the helper uses: the original 2,315-word Wordle
+      answer list, and the 10,657 further words the game accepts as guesses.
+    </p>
+  </div>
+</footer>
+
+<!-- The reaction layer: one place for the GIFs that answer a guess — a word the game will
+     not take, a streak going, a word solved. It is pure decoration, so it never takes a
+     click and never waits for anything. The `src` is deliberately left off every image
+     here: the script sets it only when an effect is actually played, which keeps roughly
+     a megabyte of sprite off a page load that may never trigger any of them. -->
+<div class="fx" id="fx" hidden>
+  <div class="fx-card" id="fx-card">
+    <img class="fx-img" id="fx-img" alt="" aria-hidden="true" decoding="async">
+    <p class="fx-cap" id="fx-cap" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
+    <h2 id="modal-title"></h2>
+    <p id="modal-text"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="modal-yes"></button>
+      <button type="button" class="btn btn-ghost" id="modal-no"></button>
+    </div>
+  </div>
+</div>
+
+<script src="js/words.js"></script>
+<script src="js/core.js"></script>
+<script src="js/moods.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/wordle_game.js"></script>
+</body>
+</html>
