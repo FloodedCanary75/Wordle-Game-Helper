@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbf5ea">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: file:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Wordle Helper</title>
+<link rel="icon" href="./wordle_logo.jpeg">
+<link rel="stylesheet" href="css/wordle_helper.css">
+</head>
+<body>
+
+<a class="skip" href="#board-h">Skip to the board</a>
+
+<header class="top">
+  <div class="brand">
+    <img class="brand-mark" src="./wordle_logo.jpeg" alt="Wordle Helper logo">
+    <h1>Wordle Helper</h1>
+  </div>
+  <div class="top-actions">
+    <div class="theme-switch" role="group" aria-label="Colour theme">
+      <button type="button" class="ts-btn" data-set-theme="auto" aria-pressed="true">Auto</button>
+      <button type="button" class="ts-btn" data-set-theme="light" aria-pressed="false">Light</button>
+      <button type="button" class="ts-btn" data-set-theme="dark" aria-pressed="false">Dark</button>
+    </div>
+    <button type="button" id="btn-clear" class="btn btn-ghost">Clear all</button>
+  </div>
+</header>
+
+<nav class="dash" aria-label="Pages and score">
+  <div class="tabs" role="group" aria-label="Pages">
+    <a class="tab is-current" href="./index.html" aria-current="page">Helper</a>
+    <a class="tab" href="./wordle_game.html">Practice</a>
+  </div>
+  <div class="tally">
+    <span class="rank" id="t-rank">Snack</span>
+    <p class="tally-note">Check out my Wordle <b>Cut the Rope</b> theme!</p>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <div class="col">
+
+    <section class="panel">
+      <h2 id="board-h">Your guesses</h2>
+      <p class="sub">
+        Type a word you played, press <kbd>Enter</kbd>, then tap its tiles until they match
+        the colours you got. A row that missed everything needs no tapping at all.
+      </p>
+
+      <ul class="legend">
+        <li><i class="sw sw-absent"></i><span><b>Grey</b> &mdash; not in the word</span></li>
+        <li><i class="sw sw-present"></i><span><b>Yellow</b> &mdash; in the word, wrong spot</span></li>
+        <li><i class="sw sw-correct"></i><span><b>Green</b> &mdash; right letter, right spot</span></li>
+      </ul>
+      <p class="legend-tip">
+        Yellow and green are one tap apart, and they mean different things:
+        a letter the game showed <b>green</b> needs <b>two</b> taps. Right-click steps back.
+      </p>
+
+      <div class="board" id="board" role="group" aria-label="Guess board"></div>
+      <p class="board-msg" id="board-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel tight">
+      <div class="keyboard" id="keyboard" role="group" aria-label="On-screen keyboard"></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="quick-h">Quick entry <span class="opt">optional</span></h2>
+      <p class="sub">
+        For what you know without a full guess. Anything here stacks on top of the board.
+      </p>
+
+      <div class="quick-row q-tinted is-correct">
+        <span class="quick-label" id="ql-correct">Correct <em>in this exact spot</em></span>
+        <div class="quick-boxes" id="q-correct" role="group" aria-labelledby="ql-correct"></div>
+      </div>
+
+      <div class="quick-row q-tinted is-present">
+        <label class="quick-label" for="q-present">Present <em>in the word, spot unknown</em></label>
+        <input id="q-present" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="26" placeholder="e.g. ra">
+        <p class="field-note" id="present-note" role="status" aria-live="polite" hidden></p>
+      </div>
+
+      <div class="quick-row q-tinted is-absent">
+        <label class="quick-label" for="q-absent">Absent <em>not in the word at all</em></label>
+        <input id="q-absent" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="26" placeholder="e.g. stump">
+        <p class="field-note" id="absent-note" role="status" aria-live="polite" hidden></p>
+      </div>
+
+      <div class="quick-row">
+        <label class="quick-label" for="pool">Search <em>how wide to look</em></label>
+        <select id="pool">
+          <option value="answers">Official answers only &mdash; 2,315 words</option>
+          <option value="all">Every valid word &mdash; 12,972 words</option>
+        </select>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="col">
+
+    <section class="panel has-mascot">
+      <img class="mascot" id="mascot" src="Mascots/waiting_mood.gif" alt="" aria-hidden="true" decoding="async">
+      <h2>Best next guess</h2>
+      <p class="sub" id="sug-sub">
+        Ranked by how much each word is expected to narrow the list down.
+      </p>
+      <div class="suggest" id="suggest"></div>
+    </section>
+
+    <section class="panel">
+      <h2><span id="words-title">Possible answers</span> <span class="count" id="count"></span></h2>
+      <p class="list-note" id="list-note" hidden></p>
+      <div class="words" id="words"></div>
+      <div class="more-row">
+        <button type="button" id="btn-more" class="btn btn-ghost" hidden></button>
+      </div>
+    </section>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-text">
+    <p>
+      Answer list: the original 2,315-word Wordle list. Guess list: the 10,657 further words
+      the game accepts but never uses as an answer.
+    </p>
+    <p id="storage-note" hidden></p>
+  </div>
+  <img class="mascot foot-mascot" id="foot-mascot" src="Mascots/waiting_mood.gif" alt="" aria-hidden="true" decoding="async">
+</footer>
+
+<div class="snack" id="snack" hidden>
+  <span id="snack-text"></span>
+  <button type="button" id="snack-undo" class="snack-btn">Undo</button>
+</div>
+
+<script src="js/words.js"></script>
+<script src="js/core.js"></script>
+<script src="js/moods.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/wordle_helper.js"></script>
+</body>
+</html>

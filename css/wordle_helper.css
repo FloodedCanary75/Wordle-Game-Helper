@@ -1,0 +1,843 @@
+/* Wordle Helper — styles. No web fonts, no CDN: everything is local so it works offline. */
+
+/* ---------- themes ----------
+   Light is the warm beige paper this was designed on. The tile colours never change
+   between themes: they are the colours the game itself shows, so the board reads the
+   same in either one.
+
+   "auto" is the default value of data-theme, so a browser that follows the OS falls
+   into the media query below and needs no JavaScript to get it right. Picking Light or
+   Dark explicitly overrides that. */
+
+:root {
+  --paper: #fbf5ea;
+  --card: #fffdf7;
+  --ink: #2b2621;
+  --ink-2: #6b6156;
+  --ink-3: #9b9186;
+  --line: #e7ddcc;
+  --line-2: #f0e8da;
+  --candy: #e23e33;
+  --shadow: 0 1px 2px rgba(43, 38, 33, .06), 0 6px 18px rgba(43, 38, 33, .05);
+  color-scheme: light;
+
+  /* the dark values, written once and applied by both dark rules below */
+  --d-paper: #16151a;
+  --d-card: #201f24;
+  --d-ink: #f3eee7;
+  --d-ink-2: #a8a19a;
+  --d-ink-3: #7c756e;
+  --d-line: #34323b;
+  --d-line-2: #2a2831;
+  --d-key-edge: #4e4c5a;
+  --d-omnom: #7ed357;
+  --d-omnom-bright: #b9ef70;
+  --d-candy-gold: #f3c14a;
+  --d-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 6px 18px rgba(0, 0, 0, .35);
+
+  --correct: #6aaa64;
+  --present: #c9b458;
+  --absent: #787c7e;
+  /* Om Nom's own green, a brighter one for a near miss, and the gold of a wrapped sweet.
+     The keyboard's mood ring is built from these three, and they are kept here beside the
+     tile colours so the ring and the tiles can never be tuned apart by accident. */
+  --omnom: #6ec24a;
+  --omnom-bright: #a6e35b;
+  --candy-gold: #e8a92b;
+  /* The keys sit on the panel, so their edge wants to be darker than the panel rather
+     than the same tone as it: that is what stops a row reading as one merged block. */
+  --key-edge: #cabda6;
+  --tile: 3.15rem;
+  --radius: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --paper: var(--d-paper);
+    --card: var(--d-card);
+    --ink: var(--d-ink);
+    --ink-2: var(--d-ink-2);
+    --ink-3: var(--d-ink-3);
+    --line: var(--d-line);
+    --line-2: var(--d-line-2);
+    --key-edge: var(--d-key-edge);
+    --omnom: var(--d-omnom);
+    --omnom-bright: var(--d-omnom-bright);
+    --candy-gold: var(--d-candy-gold);
+    --shadow: var(--d-shadow);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: var(--d-paper);
+  --card: var(--d-card);
+  --ink: var(--d-ink);
+  --ink-2: var(--d-ink-2);
+  --ink-3: var(--d-ink-3);
+  --line: var(--d-line);
+  --line-2: var(--d-line-2);
+  --key-edge: var(--d-key-edge);
+  --omnom: var(--d-omnom);
+  --omnom-bright: var(--d-omnom-bright);
+  --candy-gold: var(--d-candy-gold);
+  --shadow: var(--d-shadow);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* the UA rule for [hidden] is display:none at low priority, so any author
+   display rule below would resurrect a hidden element — keep it winning */
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+h1, h2 { margin: 0; line-height: 1.2; }
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--card);
+  color: var(--ink);
+  padding: 10px 16px;
+  border-radius: 0 0 10px 0;
+  z-index: 50;
+}
+.skip:focus { left: 0; }
+
+/* ---------- header ---------- */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 18px 6px;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; }
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--correct);
+  color: #fff;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: .01em;
+}
+
+.brand h1 { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.6rem); letter-spacing: -.01em; }
+
+.top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- theme switch ---------- */
+
+.theme-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+}
+
+.ts-btn {
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 11px;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+}
+.ts-btn:hover { color: var(--ink); }
+.ts-btn[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .13);
+}
+.ts-btn:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+
+/* ---------- buttons ---------- */
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  transition: background .14s ease, border-color .14s ease, transform .06s ease;
+}
+.btn:hover { border-color: var(--ink-3); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+
+.btn-ghost { color: var(--ink-2); }
+.btn-ghost:hover { color: var(--ink); }
+
+/* ---------- dashboard (both pages) ----------
+   The bar that switches between the helper and the game, and the score the game keeps.
+   It sits above the panels rather than inside the header, so it keeps its full width
+   when the header wraps to two lines on a narrow screen. */
+
+.dash {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 6px 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+}
+
+.tab {
+  font-size: .84rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink-2);
+  border-radius: 8px;
+  padding: 7px 16px;
+  transition: background .14s ease, color .14s ease;
+}
+.tab:hover { color: var(--ink); }
+.tab.is-current {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .13);
+}
+.tab:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+
+.tally { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.tally-item {
+  font-size: .78rem;
+  color: var(--ink-3);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.tally-item b { color: var(--ink); font-size: .84rem; margin-left: 3px; }
+
+.rank {
+  font-size: .78rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--correct);
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+/* Stands in the dashboard line where the score chips used to be on the helper page —
+   small and quiet, because it is a note and not a control. */
+.tally-note { margin: 0; font-size: .78rem; color: var(--ink-3); }
+.tally-note b { font-weight: 700; color: var(--ink-2); }
+
+/* ---------- layout ---------- */
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 18px 40px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (min-width: 940px) {
+  .wrap { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+}
+
+.col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+.panel.tight { padding: 12px; }
+
+.panel h2 {
+  font-size: 1.02rem;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.opt {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: .02em;
+  color: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.sub { margin: 9px 0 0; color: var(--ink-2); font-size: .875rem; }
+.panel > .board, .panel > .quick-row:first-of-type { margin-top: 14px; }
+
+kbd {
+  font: inherit;
+  font-size: .82em;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: var(--paper);
+}
+
+/* ---------- colour legend ----------
+   Green and yellow are one tap apart on a tile and mean different things, so the
+   three states are spelled out rather than left to the two-line explanation above. */
+
+.legend {
+  list-style: none;
+  margin: 13px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: .78rem;
+  color: var(--ink-2);
+}
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend b { font-weight: 700; color: var(--ink); }
+
+.sw {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  border-radius: 4px;
+}
+.sw-absent  { background: var(--absent); }
+.sw-present { background: var(--present); }
+.sw-correct { background: var(--correct); }
+
+.legend-tip { margin: 9px 0 0; font-size: .78rem; color: var(--ink-3); }
+.legend-tip b { color: var(--ink-2); }
+
+/* ---------- board ---------- */
+
+.board { display: flex; flex-direction: column; gap: 8px; }
+
+.lane { display: flex; align-items: center; gap: 8px; }
+
+.tile {
+  width: var(--tile);
+  height: var(--tile);
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: calc(var(--tile) * .52);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 0;
+  cursor: default;
+  user-select: none;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.lane.is-active .tile { border-color: var(--ink-3); cursor: pointer; }
+.lane:not(.is-active) .tile { cursor: pointer; }
+
+.tile.t-present { background: var(--present); border-color: var(--present); color: #fff; }
+.tile.t-correct { background: var(--correct); border-color: var(--correct); color: #fff; }
+.tile.t-absent  { background: var(--absent);  border-color: var(--absent);  color: #fff; }
+
+.tile:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+
+.lane-del {
+  margin-left: 4px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink-3);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  visibility: hidden;
+}
+.lane:not(.is-empty) .lane-del { visibility: visible; }
+.lane-del:hover { color: var(--candy); border-color: var(--line); }
+.lane-del:focus-visible { visibility: visible; outline: 2px solid var(--candy); outline-offset: 2px; }
+
+.board-msg { min-height: 1.2em; margin: 12px 0 0; font-size: .82rem; color: var(--ink-3); }
+.board-msg.warn { color: var(--candy); }
+
+/* ---------- keyboard ---------- */
+
+.keyboard { display: flex; flex-direction: column; gap: 7px; }
+
+.kb-row { display: flex; gap: 6px; justify-content: center; }
+
+/* Every key is outlined in its own tone, one step darker than the panel behind it, so
+   the row reads as separate keys instead of one long strip. The `gap` sits between the
+   border boxes, so the edge never eats into the space between two keys. */
+.key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 2.9rem;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--key-edge);
+  border-radius: 7px;
+  cursor: pointer;
+  padding: 0;
+  transition: background .12s ease, color .12s ease, border-color .12s ease;
+}
+.key:hover { border-color: var(--ink-3); }
+.key:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+.key.k-present { background: var(--present); border-color: var(--present); color: #fff; }
+.key.k-correct { background: var(--correct); border-color: var(--correct); color: #fff; }
+.key.k-absent  { background: var(--absent);  border-color: var(--absent);  color: #fff; }
+.key.wide { flex: 1.6 1 0; font-size: .74rem; letter-spacing: .02em; }
+
+/* ---------- the keyboard's mood ring ----------
+   The panel around the keyboard takes on the colour of the reaction the board has just
+   earned: nothing at all while the board is quiet, Om Nom green when a guess is worth
+   smiling at, a brighter green for a near miss, and green ringed in gold when three or
+   more tiles came back green — the wrapped-sweet colour for a row that is nearly solved.
+   It is drawn as a box-shadow on the panel rather than on the keys, so the ring runs
+   around the keyboard as one line and the individual key edges stay sharp.
+
+   Each rule states a plain shadow first and a mixed one second: a browser without
+   color-mix drops the second line and still gets a solid ring rather than nothing. */
+
+.panel[data-kb-mood] { transition: border-color .35s ease, box-shadow .35s ease; }
+
+.panel[data-kb-mood="happy"] {
+  border-color: var(--omnom);
+  box-shadow: var(--shadow), 0 0 0 2px var(--omnom);
+  box-shadow: var(--shadow), 0 0 0 1px var(--omnom),
+              0 0 18px color-mix(in srgb, var(--omnom) 45%, transparent);
+}
+
+.panel[data-kb-mood="yum"] {
+  border-color: var(--omnom-bright);
+  box-shadow: var(--shadow), 0 0 0 3px var(--omnom-bright);
+  box-shadow: var(--shadow), 0 0 0 2px var(--omnom-bright),
+              0 0 26px color-mix(in srgb, var(--omnom-bright) 60%, transparent);
+  animation: kb-breathe 2.4s ease-in-out infinite;
+}
+
+.panel[data-kb-mood="shock"] {
+  border-color: var(--candy-gold);
+  box-shadow: var(--shadow), 0 0 0 2px var(--candy-gold), 0 0 0 5px var(--omnom);
+  box-shadow: var(--shadow), 0 0 0 2px var(--candy-gold),
+              0 0 0 5px color-mix(in srgb, var(--omnom) 90%, transparent),
+              0 0 30px color-mix(in srgb, var(--candy-gold) 65%, transparent);
+  animation: kb-candy 1.6s ease-in-out infinite;
+}
+
+@keyframes kb-breathe {
+  0%, 100% {
+    box-shadow: var(--shadow), 0 0 0 3px var(--omnom-bright),
+                0 0 22px color-mix(in srgb, var(--omnom-bright) 45%, transparent);
+  }
+  50% {
+    box-shadow: var(--shadow), 0 0 0 4px var(--omnom-bright),
+                0 0 36px color-mix(in srgb, var(--omnom-bright) 80%, transparent);
+  }
+}
+
+/* Both colours are on screen the whole time and only trade places, so the ring reads as
+   green and gold rather than as two colours taking turns: a green band inside a gold one,
+   then gold inside green. That alternation is what reads as a sparkle. */
+@keyframes kb-candy {
+  0%, 100% {
+    border-color: var(--candy-gold);
+    box-shadow: var(--shadow), 0 0 0 2px var(--candy-gold),
+                0 0 0 5px color-mix(in srgb, var(--omnom) 90%, transparent),
+                0 0 30px color-mix(in srgb, var(--candy-gold) 65%, transparent);
+  }
+  50% {
+    border-color: var(--omnom);
+    box-shadow: var(--shadow), 0 0 0 2px var(--omnom),
+                0 0 0 5px color-mix(in srgb, var(--candy-gold) 95%, transparent),
+                0 0 38px color-mix(in srgb, var(--omnom) 80%, transparent);
+  }
+}
+
+/* ---------- quick entry ---------- */
+
+.quick-row { margin-top: 16px; }
+
+.quick-label {
+  display: block;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 7px;
+}
+.quick-label em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-3);
+  margin-left: 5px;
+}
+
+.quick-boxes { display: flex; gap: 7px; }
+
+.qbox {
+  width: 2.5rem;
+  height: 2.5rem;
+  text-align: center;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 0;
+}
+.qbox:focus { outline: none; border-color: var(--candy); }
+
+.quick-row input[type="text"],
+.quick-row select {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+.quick-row input[type="text"]:focus,
+.quick-row select:focus { outline: none; border-color: var(--candy); }
+.quick-row input::placeholder { color: var(--ink-3); }
+
+/* The three rows wear the colour their tiles would: green for a letter in the right
+   spot, yellow for one that is in the word somewhere else, grey for one that is not
+   there at all. The tint is mixed from the very variable the board, the keys and the
+   legend use, so the shades can never drift apart, and the letter is pulled back
+   towards the ink colour so it stays readable on the beige theme and the dark one
+   alike. The plain colour on the line above each mix is the fallback for a browser
+   that cannot mix: it still gets the coloured outline and label. */
+
+.quick-row.is-correct { --q: var(--correct); }
+.quick-row.is-present { --q: var(--present); }
+.quick-row.is-absent  { --q: var(--absent); }
+
+.quick-row.q-tinted > .quick-label { color: color-mix(in srgb, var(--q) 45%, var(--ink)); }
+
+.quick-row.q-tinted .qbox,
+.quick-row.q-tinted input[type="text"] {
+  border-color: var(--q);
+  background: var(--card);
+  background: color-mix(in srgb, var(--q) 15%, var(--card));
+}
+
+.quick-row.q-tinted .qbox {
+  color: var(--ink);
+  color: color-mix(in srgb, var(--q) 30%, var(--ink));
+}
+
+.quick-row.q-tinted .qbox:focus,
+.quick-row.q-tinted input[type="text"]:focus {
+  outline: none;
+  border-color: var(--q);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--q) 32%, transparent);
+}
+
+.field-note { margin: 8px 0 0; font-size: .78rem; color: var(--ink-2); }
+
+/* ---------- suggestions ---------- */
+
+.suggest { margin-top: 14px; display: flex; flex-direction: column; gap: 7px; }
+
+.sug {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.sug-top { border-color: var(--correct); }
+
+.sug-word {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-size: .98rem;
+}
+
+.sug-meta { margin-left: auto; color: var(--ink-3); font-size: .78rem; white-space: nowrap; }
+
+.sug-bar {
+  flex: 0 0 74px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.sug-bar > i { display: block; height: 100%; background: var(--correct); border-radius: 999px; }
+
+.sug-note { color: var(--ink-3); font-size: .82rem; }
+.sug-note button {
+  font: inherit;
+  color: var(--candy);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ---------- word list ---------- */
+
+.count { font-size: .8rem; font-weight: 600; color: var(--ink-3); text-transform: none; }
+
+.list-note {
+  margin: 11px 0 0;
+  font-size: .78rem;
+  color: var(--ink-3);
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.list-note button {
+  font: inherit;
+  color: var(--candy);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.words {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 30rem;
+  overflow-y: auto;
+}
+
+.word {
+  font-size: .84rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+}
+.word b { color: var(--correct); font-weight: 800; }
+
+/* When the search is widened to every valid word, the words that could actually be
+   today's answer keep a green edge so the noise is easy to skip. */
+.word.is-answer {
+  box-shadow: inset 3px 0 0 var(--correct);
+  padding-left: 12px;
+  color: var(--ink);
+  background: var(--card);
+}
+.word.is-one {
+  background: var(--correct);
+  border-color: var(--correct);
+  color: #fff;
+  font-size: 1.05rem;
+  padding: 8px 16px;
+  letter-spacing: .12em;
+}
+.word.is-one b { color: #fff; }
+
+.empty { color: var(--ink-2); font-size: .9rem; margin: 0; }
+
+.more-row { margin-top: 12px; }
+.more-row .btn { width: 100%; }
+
+/* ---------- footer + snack ---------- */
+
+.foot {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 18px 40px;
+  color: var(--ink-3);
+  font-size: .78rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.foot-text { flex: 1 1 auto; min-width: 0; }
+.foot p { margin: 0 0 6px; }
+.foot p.warn { color: var(--candy); }
+
+/* ---------- Om Nom (decoration only) ----------
+   Purely decorative: aria-hidden, and the mood is information the text already
+   carries. The art is chosen in wordle.js from the Mascots/ folder, one sprite per
+   mood. Nothing here is required: if a file is moved or deleted the script steps down
+   its list and hides the picture rather than leaving a broken frame on screen. */
+
+.mascot {
+  width: 58px;
+  height: 58px;
+  /* Each sprite was cut to its own artwork, so the four have four different aspect
+     ratios — portrait, square, landscape. contain fits every one of them inside the
+     same square without stretching any, which is what keeps the close-up faces
+     optically the same size as the full-body poses. */
+  object-fit: contain;
+  flex: 0 0 auto;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: omnom-bob 3.6s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+.mascot[hidden] { display: none; }
+
+.panel.has-mascot { position: relative; }
+.panel.has-mascot > .mascot {
+  position: absolute;
+  top: 13px;
+  right: 15px;
+  pointer-events: none;
+}
+.panel.has-mascot > h2 { padding-right: 76px; }
+
+.foot-mascot { width: 46px; height: 46px; opacity: .92; }
+
+/* The mood drives the animation as well as the art, so a change reads even before the
+   new sprite has painted. Shock keeps a permanent tilt: `rotate` is a property of its
+   own, so it survives reduced motion, which switches the rocking off. */
+.mascot.mood-happy { animation-duration: 2.5s; }
+.mascot.mood-yum   { animation: omnom-yum 1.5s ease-in-out infinite; }
+.mascot.mood-shock { rotate: -8deg; animation: omnom-wobble 1.2s ease-in-out infinite; }
+
+@keyframes omnom-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+  50%      { transform: translateY(-3px) rotate(1.6deg); }
+}
+
+@keyframes omnom-yum {
+  0%, 100% { transform: translateY(0) scale(1) rotate(-2deg); }
+  35%      { transform: translateY(-6px) scale(1.07) rotate(2deg); }
+  70%      { transform: translateY(-1px) scale(1.02) rotate(-1deg); }
+}
+
+@keyframes omnom-wobble {
+  0%, 100% { transform: translateX(-1.5px) rotate(-2.2deg); }
+  50%      { transform: translateX(1.5px) rotate(2.2deg); }
+}
+
+.snack {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 11px;
+  padding: 11px 14px 11px 18px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .28);
+  font-size: .875rem;
+  z-index: 40;
+  max-width: calc(100vw - 36px);
+}
+
+.snack-btn {
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: rgba(128, 128, 128, .3);   /* neutral: readable on either toast colour */
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+.snack-btn:hover { background: rgba(128, 128, 128, .45); }
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 560px) {
+  .foot-mascot { display: none; }
+}
+
+@media (max-width: 460px) {
+  :root { --tile: 2.72rem; }
+  .panel { padding: 15px; }
+  .panel.tight { padding: 10px; }
+  .kb-row { gap: 5px; }
+  .key { height: 2.7rem; font-size: .76rem; }
+  .key.wide { flex: 1.5 1 0; font-size: .68rem; }
+  .qbox { width: 2.3rem; height: 2.3rem; }
+  .words { max-height: none; }
+  .ts-btn { font-size: .74rem; padding: 6px 9px; }
+  .panel.has-mascot > .mascot { width: 46px; height: 46px; top: 11px; right: 12px; }
+  .panel.has-mascot > h2 { padding-right: 60px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
